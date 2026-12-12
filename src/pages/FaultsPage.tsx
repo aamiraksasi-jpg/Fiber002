@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import {
-  Wrench, Plus, Pencil, Trash2, MapPin, Hash, StickyNote, Clock, Camera, Search, ImagePlus,
+  Wrench, Plus, Pencil, Trash2, MapPin, Hash, Camera, Search,
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { deleteFault, setStatusFault } from '../lib/repo';
@@ -21,7 +21,6 @@ const STATUS_OPTIONS: { value: FaultStatus; label: string }[] = [
 function FaultCard({ fault, onEdit, onDelete }: { fault: Fault; onEdit: () => void; onDelete: () => void }) {
   const { refresh } = useData();
   const [showPhotos, setShowPhotos] = useState(false);
-
   const photoUrls = usePhotoUrls(fault.photos).map((url, i) => ({ id: fault.photos[i].id, url }));
 
   const changeStatus = async (status: FaultStatus) => {
@@ -33,90 +32,76 @@ function FaultCard({ fault, onEdit, onDelete }: { fault: Fault; onEdit: () => vo
   const dateLabel = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 
   return (
-    <div className="card p-4 animate-fade-up">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-gray-100">{fault.customerName}</p>
-          <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-            <Clock size={11} />
-            {dateLabel}
-            {fault.faultType && <span className="text-cyan-400 font-bold"> - {fault.faultType}</span>}
-          </p>
-        </div>
-        <FaultStatusBadge status={fault.status} />
+    <div className="card p-3.5 animate-fade-up">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-bold text-gray-100 truncate">{fault.customerName}</p>
+        <span className="text-[10px] text-gray-500 shrink-0 tabular-nums">{dateLabel}</span>
       </div>
 
-      {fault.address && (
-        <p className="mt-2 text-[12px] text-gray-400 flex items-start gap-1.5">
-          <MapPin size={13} className="shrink-0 mt-0.5 text-gray-500" />
-          {fault.address}
-        </p>
-      )}
-      {fault.pboNumber && (
-        <p className="mt-1 text-[12px] text-cyan-300 flex items-center gap-1.5">
-          <Hash size={13} />
-          {fault.pboNumber}
-        </p>
-      )}
-      {fault.description && (
-        <p className="mt-1.5 text-[12px] text-gray-400 leading-relaxed">{fault.description}</p>
-      )}
-      {fault.notes && (
-        <p className="mt-1.5 text-[12px] text-gray-500 flex items-start gap-1.5">
-          <StickyNote size={13} className="shrink-0 mt-0.5 text-gray-600" />
-          {fault.notes}
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+        <span className="text-gray-400 truncate inline-flex items-center gap-1">
+          <MapPin size={11} className="shrink-0" />{fault.address || '—'}
+        </span>
+        <span className="text-cyan-300 shrink-0 inline-flex items-center gap-1">
+          <Hash size={11} />PBO {fault.pboNumber || '—'}
+        </span>
+      </div>
+
+      {fault.faultType && (
+        <p className="mt-1.5 text-[11px] text-cyan-300/90 truncate inline-flex items-center gap-1">
+          <Wrench size={11} />{fault.faultType}
         </p>
       )}
 
-      {fault.photos.length > 0 && (
-        <button
-          onClick={() => setShowPhotos(!showPhotos)}
-          className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400"
-        >
-          <Camera size={13} />
-          {showPhotos ? 'إخفاء الصور' : `عرض الصور (${fault.photos.length})`}
-        </button>
-      )}
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <FaultStatusBadge status={fault.status} />
+        {fault.photos?.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowPhotos((v) => !v)}
+            className="inline-flex items-center gap-1 text-[11px] text-cyan-400"
+            aria-label="عرض صور العطل"
+          >
+            <Camera size={14} />
+            <span>{fault.photos.length}</span>
+          </button>
+        )}
+      </div>
+
       {showPhotos && photoUrls.length > 0 && (
         <div className="mt-2 flex gap-1.5 overflow-x-auto">
           {photoUrls.map((p) => (
-            <img key={p.id} src={p.url} alt="" className="w-20 h-20 rounded-lg object-cover border border-navy-600 shrink-0" />
+            <img key={p.id} src={p.url} alt="صورة العطل" className="w-16 h-16 rounded-lg object-cover border border-navy-600 shrink-0" />
           ))}
         </div>
       )}
-      {showPhotos && photoUrls.length === 0 && (
-        <p className="mt-2 text-[11px] text-gray-500 flex items-center gap-1.5">
-          <ImagePlus size={13} />
-          لا توجد صور مرفقة
-        </p>
-      )}
 
-      <div className="mt-3 flex items-center justify-between gap-2">
-        {fault.phone ? (
-          <div className="inline-flex items-center gap-2 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-lg ps-2.5 pe-1.5 py-1">
-            <span dir="ltr" className="text-xs font-bold text-emerald-400">{fault.phone}</span>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {fault.phone2 && (
+          <div className="inline-flex items-center gap-1.5 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-lg ps-2 pe-1 py-0.5">
+            <span dir="ltr" className="text-[11px] font-bold text-emerald-400">{fault.phone2}</span>
+            <CallButton number={fault.phone2} label={fault.customerName} />
+          </div>
+        )}
+        {fault.phone && (
+          <div className="inline-flex items-center gap-1.5 bg-sky-500/[0.07] border border-sky-500/20 rounded-lg ps-2 pe-1 py-0.5">
+            <span dir="ltr" className="text-[11px] font-bold text-sky-300">{fault.phone}</span>
             <CallButton number={fault.phone} label={fault.customerName} />
           </div>
-        ) : (
-          <span />
         )}
-        <div className="flex gap-1.5">
-          <button onClick={onEdit} className="p-2 rounded-lg bg-navy-700/70 text-cyan-400 hover:bg-navy-600 transition-colors" aria-label="تعديل">
-            <Pencil size={15} />
-          </button>
-          <button onClick={onDelete} className="p-2 rounded-lg bg-navy-700/70 text-red-400 hover:bg-navy-600 transition-colors" aria-label="حذف">
-            <Trash2 size={15} />
-          </button>
+        <div className="ms-auto flex gap-1">
+          <button onClick={onEdit} className="p-1.5 rounded-lg bg-navy-700/70 text-cyan-400" aria-label="تعديل"><Pencil size={14} /></button>
+          <button onClick={onDelete} className="p-1.5 rounded-lg bg-navy-700/70 text-red-400" aria-label="حذف"><Trash2 size={14} /></button>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1.5">
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             onClick={() => changeStatus(opt.value)}
             disabled={fault.status === opt.value}
-            className={`text-[11px] font-bold rounded-lg py-2 border transition-colors ${
+            className={`text-[10px] font-bold rounded-lg py-1.5 border transition-colors ${
               fault.status === opt.value
                 ? 'opacity-40 cursor-default border-navy-600 bg-navy-700 text-gray-400'
                 : 'border-navy-600 bg-navy-900/60 text-gray-300 hover:border-cyan-500/40'
@@ -130,9 +115,9 @@ function FaultCard({ fault, onEdit, onDelete }: { fault: Fault; onEdit: () => vo
   );
 }
 
-export function FaultsPage() {
+export function FaultsPage({ initialStatus = 'all' }: { initialStatus?: FaultStatus | 'all' | 'open' }) {
   const { faults, loading, refresh } = useData();
-  const [statusFilter, setStatusFilter] = useState<FaultStatus | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<FaultStatus | 'all' | 'open'>(initialStatus);
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Fault | null>(null);
@@ -141,9 +126,10 @@ export function FaultsPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return faults.filter((f) => {
-      if (statusFilter !== 'all' && f.status !== statusFilter) return false;
+      if (statusFilter === 'open' && f.status === 'completed') return false;
+      if (statusFilter !== 'all' && statusFilter !== 'open' && f.status !== statusFilter) return false;
       if (!q) return true;
-      return [f.customerName, f.address, f.phone, f.pboNumber, f.faultType, f.description, f.notes]
+      return [f.customerName, f.address, f.phone, f.phone2, f.pboNumber, f.faultType, f.description, f.notes]
         .join(' ')
         .toLowerCase()
         .includes(q);

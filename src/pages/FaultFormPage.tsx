@@ -17,6 +17,7 @@ type FormState = {
   customerName: string;
   address: string;
   phone: string;
+  phone2: string;
   pboNumber: string;
   faultType: string;
   description: string;
@@ -111,12 +112,13 @@ function TypeManagerInline() {
 }
 
 export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps) {
-  const { customers, faultTypes, areas, pbos } = useData();
+  const { faultTypes, areas, pbos } = useData();
   const [form, setForm] = useState<FormState>({
     customerId: initial?.customerId ?? '',
     customerName: initial?.customerName ?? '',
     address: initial?.address ?? '',
     phone: initial?.phone ?? '',
+    phone2: initial?.phone2 ?? '',
     pboNumber: initial?.pboNumber ?? '',
     faultType: initial?.faultType ?? '',
     description: initial?.description ?? '',
@@ -158,24 +160,6 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
   const set = (key: keyof FormState) => (value: string | Photo[]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const pickCustomer = (id: string) => {
-    const c = customers.find((x) => x.id === id);
-    if (c) {
-      const custPbo = pbos.find((p) => p.id === (c.pboId ?? ''));
-      setForm((f) => ({
-        ...f,
-        customerId: c.id,
-        customerName: c.name,
-        address: c.address,
-        phone: c.phone,
-        pboNumber: c.pboNumber,
-        areaId: custPbo?.areaId ?? f.areaId,
-        pboId: c.pboId && custPbo ? c.pboId : f.pboId,
-      }));
-    } else {
-      setForm((f) => ({ ...f, customerId: '' }));
-    }
-  };
 
   const selectedPbo = pbos.find((p) => p.id === form.pboId);
 
@@ -185,8 +169,8 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
 
   const submit = async () => {
     const next: typeof errors = {};
-    if (!form.customerName.trim()) next.customerName = 'اسم العميل مطلوب';
-    if (!form.faultType.trim()) next.faultType = 'نوع العطل مطلوب';
+    if (!form.customerName.trim()) next.customerName = 'اسم صاحب العطل مطلوب';
+    if (!form.phone2.trim()) next.phone2 = 'رقم الهاتف الثابت إلزامي وهو معرف السجل';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -195,10 +179,13 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
     await saveFault(
       {
         ...form,
+        customerId: form.phone2.trim(),
         customerName: form.customerName.trim(),
         faultType: form.faultType.trim(),
+        phone2: form.phone2.trim(),
         status,
         date: Number.isNaN(date) ? Date.now() : date,
+        address: form.address.trim() || areaQuery.trim(),
         areaId: form.areaId || undefined,
         pboId: form.pboId || undefined,
         pboNumber: selectedPbo?.number ?? form.pboNumber,
@@ -227,21 +214,23 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
       }
     >
       <div>
-        <label className="label">اختر عميلاً مسجلاً</label>
-        <select className="input" value={form.customerId} onChange={(e) => pickCustomer(e.target.value)}>
-          <option value="">— إدخال يدوي —</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>{c.name} {c.neighborhood ? `- ${c.neighborhood}` : ''}</option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className="label">اسم العميل *</label>
-        <input className="input" value={form.customerName} onChange={(e) => set('customerName')(e.target.value)} placeholder="اسم العميل" />
+        <label className="label">اسم ولقب صاحب العطل *</label>
+        <input className="input" value={form.customerName} onChange={(e) => set('customerName')(e.target.value)} placeholder="الاسم واللقب" />
         {err('customerName')}
       </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className="label">رقم الهاتف الثابت *</label>
+          <input className="input" type="tel" dir="ltr" style={{ textAlign: 'right' }} value={form.phone2} onChange={(e) => set('phone2')(e.target.value)} placeholder="إلزامي" />
+          {err('phone2')}
+        </div>
+        <div>
+          <label className="label">رقم الهاتف النقال</label>
+          <input className="input" type="tel" dir="ltr" style={{ textAlign: 'right' }} value={form.phone} onChange={(e) => set('phone')(e.target.value)} placeholder="اختياري" />
+        </div>
+      </div>
       <div className="relative">
-        <label className="label">الحي</label>
+        <label className="label">الحي أو اختصاره</label>
         {selectedArea && (
           <span className="absolute top-0 left-0 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2 py-1">
             محدد: {selectedArea.code}
@@ -312,22 +301,12 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
           </p>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2.5">
-        <div>
-          <label className="label">رقم الهاتف</label>
-          <input className="input" type="tel" dir="ltr" style={{ textAlign: 'right' }} value={form.phone} onChange={(e) => set('phone')(e.target.value)} />
-        </div>
-        <div>
-          <label className="label">رقم PBO (نصي)</label>
-          <input className="input" value={form.pboNumber} onChange={(e) => set('pboNumber')(e.target.value)} />
-        </div>
-      </div>
       <div>
         <label className="label">العنوان</label>
         <input className="input" value={form.address} onChange={(e) => set('address')(e.target.value)} placeholder="عنوان العطل" />
       </div>
       <div>
-        <label className="label">نوع العطل *</label>
+        <label className="label">نوع العطل (اختياري)</label>
         <div className="flex flex-wrap gap-1.5">
           {faultTypes.map((t) => (
             <button
@@ -344,7 +323,6 @@ export function FaultFormPage({ initial, onClose, onSaved }: FaultFormPageProps)
             </button>
           ))}
         </div>
-        {err('faultType')}
         <TypeManagerInline />
       </div>
       <div>

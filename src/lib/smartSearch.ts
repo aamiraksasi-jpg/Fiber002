@@ -204,7 +204,7 @@ export function searchAdvanced(
     // linked faults (scope 'faults')
     const matchedFaults: Fault[] = [];
     for (const f of faults) {
-      if (f.customerId !== c.id) continue;
+      if (f.customerId !== c.id && (!f.phone2 || f.phone2 !== c.phone2)) continue;
       if (!inRange(f.date, opts.date)) continue;
       const faultMatch =
         f.faultType.toLowerCase().includes(q) ||
@@ -237,7 +237,8 @@ export function searchAdvanced(
 
     if (q) {
       if (has('name') && f.customerName.toLowerCase().includes(q)) labels.push(FIELD_LABELS.name);
-      if (has('phone') && f.phone.toLowerCase().includes(q)) labels.push(FIELD_LABELS.phone);
+      if (has('phone') && (f.phone ?? '').toLowerCase().includes(q)) labels.push(FIELD_LABELS.phone);
+      if (has('landline') && (f.phone2 ?? '').toLowerCase().includes(q)) labels.push(FIELD_LABELS.landline);
       if (has('pbo') && (f.pboNumber.toLowerCase().includes(q) || (p && p.number.toLowerCase().includes(q)))) labels.push(FIELD_LABELS.pbo);
       if (has('area') && a && a.code.toLowerCase().includes(q)) labels.push(FIELD_LABELS.area);
       if (

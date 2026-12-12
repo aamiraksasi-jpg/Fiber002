@@ -212,10 +212,17 @@ export function SearchPage() {
                         <span className="text-[10px] text-gray-500 shrink-0">{d.getDate()}/{d.getMonth() + 1}/{d.getFullYear()}</span>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {hit.fault.phone && (
+                        {hit.fault.phone2 && (
                           <div className="inline-flex items-center gap-2 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-lg ps-2.5 pe-1.5 py-1">
                             <Phone size={12} className="text-emerald-400" />
-                            <span dir="ltr" className="text-xs font-bold text-emerald-400">{hit.fault.phone}</span>
+                            <span dir="ltr" className="text-xs font-bold text-emerald-400">{hit.fault.phone2}</span>
+                            <CallButton number={hit.fault.phone2} label={hit.fault.customerName} />
+                          </div>
+                        )}
+                        {hit.fault.phone && (
+                          <div className="inline-flex items-center gap-2 bg-sky-500/[0.07] border border-sky-500/20 rounded-lg ps-2.5 pe-1.5 py-1">
+                            <Phone size={12} className="text-sky-300" />
+                            <span dir="ltr" className="text-xs font-bold text-sky-300">{hit.fault.phone}</span>
                             <CallButton number={hit.fault.phone} label={hit.fault.customerName} />
                           </div>
                         )}

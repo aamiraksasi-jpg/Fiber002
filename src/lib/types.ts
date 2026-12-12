@@ -22,6 +22,7 @@ export type Fault = {
   customerName: string;
   address: string;
   phone: string;
+  phone2?: string;
   pboNumber: string;
   faultType: string;
   description: string;

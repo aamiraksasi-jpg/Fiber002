@@ -3,8 +3,6 @@ import {
   Wrench,
   BarChart3,
   DatabaseBackup,
-  UserCircle,
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Zap,
@@ -15,29 +13,36 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import type { PageId } from '../components/BottomNav';
-import { startOfToday } from '../lib/repo';
+import type { FaultStatus } from '../lib/types';
 
 function SummaryCard({
   icon: Icon,
   label,
   value,
   color,
+  onClick,
 }: {
   icon: LucideIcon;
   label: string;
   value: number;
   color: string;
+  onClick: () => void;
 }) {
   return (
-    <div className="card p-3.5 flex items-center gap-3">
+    <button
+      type="button"
+      onClick={onClick}
+      className="card p-3.5 flex items-center gap-3 text-right w-full hover:border-cyan-500/40 active:scale-[0.98] transition-all"
+    >
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
         <Icon size={19} />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-xl font-extrabold text-gray-100 leading-none tabular-nums">{value}</p>
         <p className="text-[11px] text-gray-400 mt-1 truncate">{label}</p>
       </div>
-    </div>
+      <ChevronLeft size={16} className="text-gray-600 shrink-0" />
+    </button>
   );
 }
 
@@ -71,22 +76,19 @@ function MenuCard({
   );
 }
 
-export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => void }) {
-  const { customers, faults, loading } = useData();
+export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId, status?: FaultStatus) => void }) {
+  const { faults, loading } = useData();
 
-  const { todayFaults, completedRepairs, pendingInterventions } = useMemo(() => {
-    const today = startOfToday();
-    let todayFaults = 0;
+  const { completedRepairs, pendingInterventions } = useMemo(() => {
     let completedRepairs = 0;
     let pendingInterventions = 0;
 
     for (const fault of faults) {
-      if (fault.date >= today) todayFaults += 1;
       if (fault.status === 'completed') completedRepairs += 1;
       else pendingInterventions += 1;
     }
 
-    return { todayFaults, completedRepairs, pendingInterventions };
+    return { completedRepairs, pendingInterventions };
   }, [faults]);
 
   return (
@@ -109,18 +111,27 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2.5 mb-6">
-            <SummaryCard icon={UserCircle} label="إجمالي العملاء" value={customers.length} color="bg-cyan-500/15 text-cyan-400" />
-            <SummaryCard icon={AlertTriangle} label="أعطال اليوم" value={todayFaults} color="bg-orange-500/15 text-orange-400" />
-            <SummaryCard icon={CheckCircle2} label="إصلاحات مكتملة" value={completedRepairs} color="bg-emerald-500/15 text-emerald-400" />
-            <SummaryCard icon={Clock} label="تدخلات معلقة" value={pendingInterventions} color="bg-amber-500/15 text-amber-400" />
+          <div className="grid grid-cols-2 gap-2.5 mb-3">
+            <SummaryCard icon={Wrench} label="الأعطال" value={faults.length} color="bg-orange-500/15 text-orange-400" onClick={() => onNavigate('faults')} />
+            <SummaryCard icon={CheckCircle2} label="الإصلاحات المكتملة" value={completedRepairs} color="bg-emerald-500/15 text-emerald-400" onClick={() => onNavigate('faults', 'completed')} />
+            <div className="col-span-2">
+              <SummaryCard icon={Clock} label="الإدخالات المعلقة" value={pendingInterventions} color="bg-amber-500/15 text-amber-400" onClick={() => onNavigate('faults', 'pending')} />
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('search')}
+            className="w-full card p-3.5 mb-5 flex items-center gap-2.5 text-right border border-navy-600/70 hover:border-cyan-500/40 transition-colors"
+          >
+            <Search size={18} className="text-cyan-400 shrink-0" />
+            <span className="text-sm text-gray-400 flex-1">البحث الذكي عن اسم أو رقم أو حي أو PBO...</span>
+            <ChevronLeft size={16} className="text-gray-600" />
+          </button>
 
           <h2 className="text-xs font-bold text-gray-500 mb-3 px-1">الأقسام</h2>
           <div className="grid gap-2.5">
-            <MenuCard icon={Wrench} label="الأعطال والإصلاحات" sub="متابعة الأعطال وإصلاحها" color="bg-orange-500/15 text-orange-400" onClick={() => onNavigate('faults')} />
             <MenuCard icon={Network} label="الأحياء وعلب PBO" sub="إدارة الأحياء وعلب التوزيع" color="bg-sky-500/15 text-sky-400" onClick={() => onNavigate('areas')} />
-            <MenuCard icon={Search} label="البحث والإحصائيات" sub="بحث ذكي شامل مع فلترة بالتاريخ" color="bg-cyan-500/15 text-cyan-400" onClick={() => onNavigate('search')} />
             <MenuCard icon={BarChart3} label="الإحصائيات" sub="تقارير يومية وشهرية" color="bg-purple-500/15 text-purple-400" onClick={() => onNavigate('stats')} />
             <MenuCard icon={DatabaseBackup} label="النسخ الاحتياطي" sub="تصدير واستيراد البيانات" color="bg-rose-500/15 text-rose-400" onClick={() => onNavigate('backup')} />
           </div>
