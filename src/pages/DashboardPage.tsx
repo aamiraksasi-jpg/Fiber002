@@ -1,8 +1,6 @@
+import { useMemo } from 'react';
 import {
-  Users,
   Wrench,
-  CalendarCheck,
-  NotebookPen,
   BarChart3,
   DatabaseBackup,
   UserCircle,
@@ -74,12 +72,22 @@ function MenuCard({
 }
 
 export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => void }) {
-  const { customers, faults, visits, loading } = useData();
+  const { customers, faults, loading } = useData();
 
-  const todayFaults = faults.filter((f) => f.date >= startOfToday()).length;
-  const completedRepairs = faults.filter((f) => f.status === 'completed').length;
-  const pendingInterventions = faults.filter((f) => f.status !== 'completed').length;
-  const todayVisits = visits.filter((v) => v.date === new Date().toISOString().slice(0, 10)).length;
+  const { todayFaults, completedRepairs, pendingInterventions } = useMemo(() => {
+    const today = startOfToday();
+    let todayFaults = 0;
+    let completedRepairs = 0;
+    let pendingInterventions = 0;
+
+    for (const fault of faults) {
+      if (fault.date >= today) todayFaults += 1;
+      if (fault.status === 'completed') completedRepairs += 1;
+      else pendingInterventions += 1;
+    }
+
+    return { todayFaults, completedRepairs, pendingInterventions };
+  }, [faults]);
 
   return (
     <div className="animate-fade-up">
@@ -108,30 +116,11 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
             <SummaryCard icon={Clock} label="تدخلات معلقة" value={pendingInterventions} color="bg-amber-500/15 text-amber-400" />
           </div>
 
-          {todayVisits > 0 && (
-            <button
-              onClick={() => onNavigate('visits')}
-              className="w-full card p-4 mb-6 flex items-center gap-3 border-cyan-500/30 hover:border-cyan-500/50 transition-colors text-right"
-            >
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
-                <CalendarCheck size={19} />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-bold text-gray-100">لديك {todayVisits} زيارة اليوم</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">اضغط لعرض قائمة الزيارات</p>
-              </div>
-              <ChevronLeft size={18} className="text-cyan-400" />
-            </button>
-          )}
-
           <h2 className="text-xs font-bold text-gray-500 mb-3 px-1">الأقسام</h2>
           <div className="grid gap-2.5">
-            <MenuCard icon={Users} label="العملاء" sub="إدارة بيانات المشتركين" color="bg-cyan-500/15 text-cyan-400" onClick={() => onNavigate('customers')} />
             <MenuCard icon={Wrench} label="الأعطال والإصلاحات" sub="متابعة الأعطال وإصلاحها" color="bg-orange-500/15 text-orange-400" onClick={() => onNavigate('faults')} />
-            <MenuCard icon={CalendarCheck} label="الزيارات اليومية" sub="قائمة العمل اليومية" color="bg-emerald-500/15 text-emerald-400" onClick={() => onNavigate('visits')} />
             <MenuCard icon={Network} label="الأحياء وعلب PBO" sub="إدارة الأحياء وعلب التوزيع" color="bg-sky-500/15 text-sky-400" onClick={() => onNavigate('areas')} />
             <MenuCard icon={Search} label="البحث والإحصائيات" sub="بحث ذكي شامل مع فلترة بالتاريخ" color="bg-cyan-500/15 text-cyan-400" onClick={() => onNavigate('search')} />
-        <MenuCard icon={NotebookPen} label="دفتر الأحياء" sub="معلومات فنية عن الأحياء" color="bg-teal-500/15 text-teal-400" onClick={() => onNavigate('notebook')} />
             <MenuCard icon={BarChart3} label="الإحصائيات" sub="تقارير يومية وشهرية" color="bg-purple-500/15 text-purple-400" onClick={() => onNavigate('stats')} />
             <MenuCard icon={DatabaseBackup} label="النسخ الاحتياطي" sub="تصدير واستيراد البيانات" color="bg-rose-500/15 text-rose-400" onClick={() => onNavigate('backup')} />
           </div>

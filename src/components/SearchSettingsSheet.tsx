@@ -65,9 +65,9 @@ export function SearchSettingsSheet({ open, options, onApply, onClose }: SearchS
     }`;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-navy-850 border border-navy-600/70 w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl animate-scale-in shadow-2xl max-h-[85dvh] flex flex-col">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <button type="button" aria-label="إغلاق إعدادات البحث" className="absolute inset-0 bg-black/20" onClick={onClose} />
+      <div className="relative bg-navy-850 border border-navy-600/70 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl animate-scale-in shadow-2xl max-h-[min(88dvh,760px)] flex flex-col mb-[env(safe-area-inset-bottom)] sm:mb-0 overflow-hidden">
         <div className="px-5 pt-4 pb-3 border-b border-navy-600/60 flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-base font-bold text-gray-100">إعدادات البحث</h2>
@@ -82,7 +82,7 @@ export function SearchSettingsSheet({ open, options, onApply, onClose }: SearchS
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-5 overflow-y-auto">
+        <div className="px-4 sm:px-5 py-4 space-y-5 overflow-y-auto overscroll-contain min-h-0">
           {/* 1 — search fields */}
           <section>
             <SectionHeader icon={SlidersHorizontal} title="حقول البحث" hint={draft.fields.length === 0 ? 'جميع الحقول' : `${draft.fields.length} حقل`} />

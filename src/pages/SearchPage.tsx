@@ -56,8 +56,14 @@ export function SearchPage() {
   );
 
   const stats = useMemo(() => {
-    const created = customers.filter((c) => inRange(c.createdAt, range)).length;
-    const registered = faults.filter((f) => inRange(f.date, range)).length;
+    let created = 0;
+    let registered = 0;
+    for (const customer of customers) {
+      if (inRange(customer.createdAt, range)) created += 1;
+    }
+    for (const fault of faults) {
+      if (inRange(fault.date, range)) registered += 1;
+    }
     return { created, registered };
   }, [customers, faults, range]);
 
@@ -129,7 +135,7 @@ export function SearchPage() {
       {results.customers.length === 0 && results.faults.length === 0 ? (
         <EmptyState
           icon={<Search size={26} />}
-          title={query || hasDateWindow ? 'لا توجد نتائج' : 'ابدأ بالبحث'}
+          title={query.trim() || hasDateWindow ? 'لا توجد نتائج' : 'ابدأ بالبحث'}
           subtitle={query || hasDateWindow ? 'لا توجد سجلات تطابق البحث أو الفترة المحددة' : 'اكتب كلمة أو رقماً، أو اختر فترة زمنية من الإعدادات'}
         />
       ) : (

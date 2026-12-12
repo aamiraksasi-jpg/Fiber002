@@ -1,15 +1,12 @@
-import { LayoutDashboard, Users, Wrench, CalendarCheck, Network, NotebookPen, BarChart3, DatabaseBackup, Search } from 'lucide-react';
+import { LayoutDashboard, Wrench, Network, BarChart3, DatabaseBackup, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-export type PageId = 'dashboard' | 'customers' | 'faults' | 'visits' | 'areas' | 'notebook' | 'search' | 'stats' | 'backup';
+export type PageId = 'dashboard' | 'faults' | 'areas' | 'search' | 'stats' | 'backup';
 
 export const NAV_ITEMS: { id: PageId; label: string; icon: LucideIcon }[] = [
   { id: 'dashboard', label: 'الرئيسية', icon: LayoutDashboard },
-  { id: 'customers', label: 'العملاء', icon: Users },
   { id: 'faults', label: 'الأعطال', icon: Wrench },
-  { id: 'visits', label: 'الزيارات', icon: CalendarCheck },
   { id: 'areas', label: 'الأحياء', icon: Network },
-  { id: 'notebook', label: 'الدفتر', icon: NotebookPen },
   { id: 'search', label: 'البحث', icon: Search },
   { id: 'stats', label: 'الإحصائيات', icon: BarChart3 },
   { id: 'backup', label: 'النسخ الاحتياطي', icon: DatabaseBackup },
