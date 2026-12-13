@@ -1,10 +1,10 @@
 import type { Customer, Fault, Area, Pbo } from './types';
 
 // ---------- types ----------
-export type SearchFieldKey = 'name' | 'phone' | 'landline' | 'pbo' | 'area' | 'faults';
+export type SearchFieldKey = 'name' | 'phone' | 'landline' | 'pbo' | 'area' | 'faults' | 'notes';
 export type SortKey = 'newest' | 'oldest' | 'area' | 'pbo' | 'name';
 
-export const ALL_FIELD_KEYS: SearchFieldKey[] = ['name', 'phone', 'landline', 'pbo', 'area', 'faults'];
+export const ALL_FIELD_KEYS: SearchFieldKey[] = ['name', 'phone', 'landline', 'pbo', 'area', 'faults', 'notes'];
 
 export const FIELD_LABELS: Record<SearchFieldKey, string> = {
   name: 'اسم العميل',
@@ -13,6 +13,7 @@ export const FIELD_LABELS: Record<SearchFieldKey, string> = {
   pbo: 'رقم PBO',
   area: 'الحي',
   faults: 'الأعطال',
+  notes: 'الملاحظات',
 };
 
 export const SORT_LABELS: Record<SortKey, string> = {
@@ -148,6 +149,18 @@ export function sortFaultHits(hits: FaultHit[], sort: SortKey): FaultHit[] {
   return arr;
 }
 
+
+// Normalize Arabic/Persian digits and text before comparison.
+function normalizeSearch(value: unknown): string {
+  return String(value ?? '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // ---------- main engine ----------
 /**
  * Universal smart search. Each record appears at most once; every field that
@@ -165,7 +178,7 @@ export function searchAdvanced(
 ): SearchResults {
   const fields = opts.fields && opts.fields.length > 0 ? new Set(opts.fields) : null;
   const has = (k: SearchFieldKey) => !fields || fields.has(k);
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearch(query);
 
   const pboById = new Map(pbos.map((p) => [p.id, p]));
   const areaById = new Map(areas.map((a) => [a.id, a]));
@@ -188,16 +201,17 @@ export function searchAdvanced(
     };
 
     if (q) {
-      if (has('name') && c.name.toLowerCase().includes(q)) add('name');
-      if (has('phone') && c.phone.toLowerCase().includes(q)) add('phone');
-      if (has('landline') && c.phone2.toLowerCase().includes(q)) add('landline');
+      if (has('name') && normalizeSearch(c.name).includes(q)) add('name');
+      if (has('notes') && normalizeSearch(c.notes).includes(q)) add('notes');
+      if (has('phone') && normalizeSearch(c.phone).includes(q)) add('phone');
+      if (has('landline') && normalizeSearch(c.phone2).includes(q)) add('landline');
       if (has('pbo')) {
         const linkedPbo = c.pboId ? pboById.get(c.pboId) : undefined;
-        if (c.pboNumber.toLowerCase().includes(q) || (linkedPbo && linkedPbo.number.toLowerCase().includes(q))) add('pbo');
+        if (normalizeSearch(c.pboNumber).includes(q) || (linkedPbo && normalizeSearch(linkedPbo.number).includes(q))) add('pbo');
       }
       if (has('area')) {
         const a = areaOfCustomer(c);
-        if (c.neighborhood.toLowerCase().includes(q) || (a && a.code.toLowerCase().includes(q))) add('area');
+        if (normalizeSearch(c.neighborhood).includes(q) || (a && normalizeSearch(a.code).includes(q))) add('area');
       }
     }
 
@@ -207,10 +221,10 @@ export function searchAdvanced(
       if (f.customerId !== c.id && (!f.phone2 || f.phone2 !== c.phone2)) continue;
       if (!inRange(f.date, opts.date)) continue;
       const faultMatch =
-        f.faultType.toLowerCase().includes(q) ||
-        f.description.toLowerCase().includes(q) ||
-        f.notes.toLowerCase().includes(q) ||
-        f.id.toLowerCase().includes(q);
+        normalizeSearch(f.faultType).includes(q) ||
+        normalizeSearch(f.description).includes(q) ||
+        normalizeSearch(f.notes).includes(q) ||
+        normalizeSearch(f.id).includes(q);
       if (!q || (has('faults') && faultMatch)) {
         matchedFaults.push(f);
         if (q && faultMatch) add('faults');
@@ -236,17 +250,17 @@ export function searchAdvanced(
     const a = f.areaId ? areaById.get(f.areaId) : p ? areaById.get(p.areaId) : undefined;
 
     if (q) {
-      if (has('name') && f.customerName.toLowerCase().includes(q)) labels.push(FIELD_LABELS.name);
-      if (has('phone') && (f.phone ?? '').toLowerCase().includes(q)) labels.push(FIELD_LABELS.phone);
-      if (has('landline') && (f.phone2 ?? '').toLowerCase().includes(q)) labels.push(FIELD_LABELS.landline);
-      if (has('pbo') && (f.pboNumber.toLowerCase().includes(q) || (p && p.number.toLowerCase().includes(q)))) labels.push(FIELD_LABELS.pbo);
-      if (has('area') && a && a.code.toLowerCase().includes(q)) labels.push(FIELD_LABELS.area);
+      if (has('name') && normalizeSearch(f.customerName).includes(q)) labels.push(FIELD_LABELS.name);
+      if (has('phone') && normalizeSearch(f.phone).includes(q)) labels.push(FIELD_LABELS.phone);
+      if (has('landline') && normalizeSearch(f.phone2).includes(q)) labels.push(FIELD_LABELS.landline);
+      if (has('pbo') && (normalizeSearch(f.pboNumber).includes(q) || (p && normalizeSearch(p.number).includes(q)))) labels.push(FIELD_LABELS.pbo);
+      if (has('area') && a && normalizeSearch(a.code).includes(q)) labels.push(FIELD_LABELS.area);
       if (
         has('faults') &&
-        (f.faultType.toLowerCase().includes(q) ||
-          f.description.toLowerCase().includes(q) ||
-          f.notes.toLowerCase().includes(q) ||
-          f.id.toLowerCase().includes(q))
+        (normalizeSearch(f.faultType).includes(q) ||
+          normalizeSearch(f.description).includes(q) ||
+          normalizeSearch(f.notes).includes(q) ||
+          normalizeSearch(f.id).includes(q))
       ) {
         labels.push(FIELD_LABELS.faults);
       }

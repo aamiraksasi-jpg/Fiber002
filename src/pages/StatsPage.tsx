@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BarChart3, Wrench, CheckCircle2, Clock, CalendarDays, AlertTriangle, MapPin } from 'lucide-react';
+import { BarChart3, Wrench, CheckCircle2, Clock, CalendarDays, AlertTriangle, MapPin, FileDown } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { startOfToday, today } from '../lib/repo';
 import { PageHeader } from '../components/PageHeader';
@@ -50,6 +50,105 @@ function MonthBars({ data }: { data: { label: string; count: number }[] }) {
       ))}
     </div>
   );
+}
+
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatReportDate(value: number | string | undefined): string {
+  if (value === undefined || value === null || value === '') return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat('ar-DZ', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function openPrintableReport(faults: ReturnType<typeof useData>['faults'], stats: {
+  total: number; completed: number; pending: number; inProgress: number; completionRate: number;
+  todayFaults: number; monthFaults: number;
+}) {
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    window.alert('تعذر فتح صفحة التقرير. اسمح للنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
+    return;
+  }
+
+  const statusLabel: Record<string, string> = {
+    pending: 'معلق', in_progress: 'قيد الإصلاح', completed: 'مكتمل',
+  };
+  const rows = faults.map((fault, index) => `
+    <tr>
+      <td>${index + 1}</td>
+      <td>${escapeHtml(fault.customerName)}</td>
+      <td dir="ltr">${escapeHtml(fault.phone)}</td>
+      <td dir="ltr">${escapeHtml(fault.phone2 || '—')}</td>
+      <td>${escapeHtml(fault.address || '—')}</td>
+      <td>${escapeHtml(fault.pboNumber || '—')}</td>
+      <td>${escapeHtml(fault.faultType || '—')}</td>
+      <td>${escapeHtml(statusLabel[fault.status] || fault.status)}</td>
+      <td>${escapeHtml(formatReportDate(fault.date))}</td>
+      <td>${escapeHtml(fault.notes || fault.description || '—')}</td>
+    </tr>`).join('');
+
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير NAVIO</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  html, body { direction: rtl; }
+  body { font-family: Tahoma, Arial, sans-serif; color: #172033; margin: 0; font-size: 11px; line-height: 1.6; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #075985; }
+  .sub { color: #526071; margin-bottom: 16px; }
+  .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 20px; }
+  .metric { border: 1px solid #cbd5e1; border-radius: 7px; padding: 8px; text-align: center; }
+  .metric b { display: block; font-size: 18px; color: #075985; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  table { border-collapse: collapse; width: 100%; table-layout: auto; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 6px; vertical-align: top; text-align: right; overflow-wrap: anywhere; }
+  th { background: #e8f2f8; color: #123047; font-weight: bold; }
+  tbody tr:nth-child(even) { background: #f7fafc; }
+  .ltr { direction: ltr; unicode-bidi: embed; text-align: left; white-space: nowrap; }
+  .footer { margin-top: 14px; color: #64748b; font-size: 9px; }
+  .actions { margin: 12px 0; display: flex; gap: 8px; }
+  button { border: 0; border-radius: 6px; padding: 9px 16px; background: #0369a1; color: white; font: inherit; }
+  @media print { .actions { display: none; } }
+</style>
+</head>
+<body>
+  <div class="actions"><button onclick="window.print()">طباعة / حفظ PDF</button></div>
+  <h1>تقرير الأعطال - NAVIO</h1>
+  <div class="sub">تاريخ إنشاء التقرير: ${escapeHtml(formatReportDate(Date.now()))}</div>
+  <div class="summary">
+    <div class="metric">إجمالي الأعطال<b>${stats.total}</b></div>
+    <div class="metric">إصلاحات مكتملة<b>${stats.completed}</b></div>
+    <div class="metric">أعطال معلقة<b>${stats.pending}</b></div>
+    <div class="metric">قيد الإصلاح<b>${stats.inProgress}</b></div>
+    <div class="metric">نسبة الإنجاز<b>${stats.completionRate}%</b></div>
+  </div>
+  <div>أعطال اليوم: <b>${stats.todayFaults}</b> &nbsp; | &nbsp; أعطال هذا الشهر: <b>${stats.monthFaults}</b></div>
+  <h2>تفاصيل سجلات الأعطال (${faults.length})</h2>
+  <table>
+    <thead><tr><th>#</th><th>اسم صاحب العطل</th><th>الهاتف الثابت</th><th>الهاتف النقال</th><th>الحي / العنوان</th><th>PBO</th><th>نوع العطل</th><th>الحالة</th><th>التاريخ</th><th>ملاحظات</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="10">لا توجد سجلات أعطال.</td></tr>'}</tbody>
+  </table>
+  <div class="footer">تم إنشاء هذا التقرير من تطبيق NAVIO. لا يتضمن التقرير صور الأعطال.</div>
+  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 450); });</script>
+</body>
+</html>`;
+
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
 }
 
 export function StatsPage() {
@@ -119,6 +218,15 @@ export function StatsPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader title="الإحصائيات" subtitle="تقارير الأداء اليومية والشهرية" icon={BarChart3} />
+
+      <button
+        type="button"
+        onClick={() => openPrintableReport(faults, stats)}
+        className="w-full btn-primary mb-5 py-3"
+      >
+        <FileDown size={17} />
+        تصدير تقرير PDF
+      </button>
 
       <div className="grid grid-cols-2 gap-2.5 mb-5">
         <StatCard icon={Wrench} label="إجمالي الأعطال" value={stats.total} color="bg-cyan-500/15 text-cyan-400" />

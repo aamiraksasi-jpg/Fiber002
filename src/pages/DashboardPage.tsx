@@ -5,7 +5,6 @@ import {
   DatabaseBackup,
   CheckCircle2,
   Clock,
-  Zap,
   ChevronLeft,
   Network,
   Search,
@@ -94,14 +93,20 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId, statu
   return (
     <div className="animate-fade-up">
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-sky-600 flex items-center justify-center shadow-glow">
-          <Zap size={22} className="text-navy-950" strokeWidth={2.4} />
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#102D49] to-[#071827] border border-[#50D6D0]/40 flex items-center justify-center shadow-glow shrink-0">
+          <svg viewBox="0 0 64 64" className="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 48L25 13L39 48L54 13" stroke="#50D6D0" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M5 37C13 55 43 59 58 35" stroke="#168FE5" strokeWidth="2.5" strokeLinecap="round"/>
+            <path d="M39 48L48 34L57 23" stroke="#50D6D0" strokeWidth="2" strokeLinecap="round"/>
+            <circle cx="57" cy="18" r="3.5" fill="#50D6D0"/>
+            <circle cx="49" cy="29" r="2.5" fill="#50D6D0"/>
+            <circle cx="43" cy="37" r="2" fill="#168FE5"/>
+          </svg>
         </div>
-        <div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight">
-            Fiber<span className="text-cyan-400">Nexa</span>
-          </h1>
-          <p className="text-[11px] text-gray-500">مساعد فني الألياف الضوئية FTTH</p>
+        <div className="min-w-0">
+          <h1 className="text-xl font-extrabold text-white tracking-[0.12em]">NAVIO</h1>
+          <p className="text-[10px] font-semibold tracking-wider text-[#50D6D0]">FTTH FIELD ASSISTANT</p>
+          <p className="text-[10px] text-gray-500">Your Field. Your Guide.</p>
         </div>
       </div>
 

@@ -12,10 +12,28 @@ import { BackupPage } from './pages/BackupPage';
 function AppContent() {
   const [page, setPage] = useState<PageId>('dashboard');
   const [faultsFilter, setFaultsFilter] = useState<FaultStatus | 'all' | 'open'>('all');
+  const [targetAreaId, setTargetAreaId] = useState<string | null>(null);
+  const [targetPboId, setTargetPboId] = useState<string | null>(null);
 
   const navigate = (p: PageId, status: FaultStatus | 'all' | 'open' = 'all') => {
+    setTargetAreaId(null);
+    setTargetPboId(null);
     setPage(p);
     if (p === 'faults') setFaultsFilter(status);
+    window.scrollTo({ top: 0 });
+  };
+
+  const openAreaFromSearch = (areaId: string) => {
+    setTargetAreaId(areaId);
+    setTargetPboId(null);
+    setPage('areas');
+    window.scrollTo({ top: 0 });
+  };
+
+  const openPboFromSearch = (pboId: string) => {
+    setTargetAreaId(null);
+    setTargetPboId(pboId);
+    setPage('areas');
     window.scrollTo({ top: 0 });
   };
 
@@ -24,8 +42,8 @@ function AppContent() {
       <div className="max-w-md mx-auto px-4 pt-6 pb-28">
         {page === 'dashboard' && <DashboardPage onNavigate={navigate} />}
         {page === 'faults' && <FaultsPage initialStatus={faultsFilter} />}
-        {page === 'areas' && <AreasPage />}
-        {page === 'search' && <SearchPage />}
+        {page === 'areas' && <AreasPage initialAreaId={targetAreaId} initialPboId={targetPboId} />}
+        {page === 'search' && <SearchPage onOpenArea={openAreaFromSearch} onOpenPbo={openPboFromSearch} />}
         {page === 'stats' && <StatsPage />}
         {page === 'backup' && <BackupPage />}
       </div>

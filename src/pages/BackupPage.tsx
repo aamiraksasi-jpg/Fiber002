@@ -27,7 +27,7 @@ export function BackupPage() {
       const blob = await exportBackup();
       const d = new Date();
       const pad = (n: number) => String(n).padStart(2, '0');
-      const name = `fibernexa-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+      const name = `navio-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
       download(blob, name);
       setMessage({ type: 'success', text: 'تم تصدير النسخة الاحتياطية بنجاح، تحقق من مجلد التنزيلات.' });
     } catch {
@@ -44,7 +44,7 @@ export function BackupPage() {
       await refresh();
       setMessage({ type: 'success', text: 'تم استيراد البيانات بنجاح واستبدال البيانات الحالية.' });
     } catch {
-      setMessage({ type: 'error', text: 'فشل الاستيراد. تأكد من أن الملف ملف نسخة احتياطية صحيح من FiberNexa.' });
+      setMessage({ type: 'error', text: 'فشل الاستيراد. تأكد من أن الملف ملف نسخة احتياطية صحيح من NAVIO.' });
     }
     setBusy(false);
     setConfirmRestore(null);

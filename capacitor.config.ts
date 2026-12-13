@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.fibernexa.app',
-  appName: 'FiberNexa',
+  appName: 'NAVIO',
   webDir: 'dist',
 };
 

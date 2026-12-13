@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Network, Plus, Pencil, Trash2, ChevronLeft, Box, Users, Wrench, Search } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { saveArea, deleteArea, savePbo, deletePbo } from '../lib/repo';
@@ -232,7 +232,7 @@ function PboDetailPage({ pboId, onClose }: { pboId: string; onClose: () => void 
 }
 
 // ---------- Main management page ----------
-export function AreasPage() {
+export function AreasPage({ initialAreaId, initialPboId }: { initialAreaId?: string | null; initialPboId?: string | null } = {}) {
   const { areas, pbos, loading, refresh } = useData();
   const [search, setSearch] = useState('');
   const [areaFormOpen, setAreaFormOpen] = useState(false);
@@ -243,6 +243,11 @@ export function AreasPage() {
   const [editingPbo, setEditingPbo] = useState<{ id: string; number: string; capacity: number; areaId: string; areaCode: string } | null>(null);
   const [deletingPbo, setDeletingPbo] = useState<{ id: string; number: string; areaCode: string } | null>(null);
   const [detailPboId, setDetailPboId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialAreaId) setOpenAreaId(initialAreaId);
+    if (initialPboId) setDetailPboId(initialPboId);
+  }, [initialAreaId, initialPboId]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

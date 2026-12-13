@@ -18,6 +18,7 @@ import { SearchSettingsSheet } from '../components/SearchSettingsSheet';
 import { CallButton } from '../components/CallButton';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyState } from '../components/StatusBadge';
+import { FormShell } from '../components/FormShell';
 
 function buildRange(o: SearchUiOptions): DateRange | undefined {
   switch (o.datePreset) {
@@ -42,11 +43,17 @@ function filterSummary(o: SearchUiOptions): string {
   return parts.join(' · ');
 }
 
-export function SearchPage() {
+export function SearchPage({ onOpenArea, onOpenPbo }: {
+  onOpenArea: (areaId: string) => void;
+  onOpenPbo: (pboId: string) => void;
+}) {
   const { customers, faults, areas, pbos } = useData();
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<SearchUiOptions>(() => loadSearchOptions());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(true);
+  const [selectedCustomer, setSelectedCustomer] = useState<typeof customers[number] | null>(null);
+  const [selectedFault, setSelectedFault] = useState<typeof faults[number] | null>(null);
 
   const range: DateRange | undefined = useMemo(() => buildRange(options), [options]);
 
@@ -54,6 +61,39 @@ export function SearchPage() {
     () => searchAdvanced(query, customers, faults, areas, pbos, { fields: options.fields, date: range, sort: options.sort }),
     [query, customers, faults, areas, pbos, options, range]
   );
+
+  const suggestions = useMemo(() => {
+    if (!query.trim()) return [];
+    const items: { value: string; title: string; subtitle: string; action?: { type: 'area' | 'pbo'; id: string } }[] = [];
+    const seen = new Set<string>();
+    const add = (value: string, title: string, subtitle: string, action?: { type: 'area' | 'pbo'; id: string }) => {
+      const key = value.trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      items.push({ value, title, subtitle, action });
+    };
+
+    for (const hit of results.customers) {
+      const c = hit.customer;
+      add(c.name, c.name, 'عميل');
+      if (c.phone) add(c.phone, c.phone, 'هاتف محمول · ' + c.name);
+      const area = hit.area?.code ?? c.neighborhood;
+      if (area) add(area, area, 'حي', hit.area ? { type: 'area', id: hit.area.id } : undefined);
+      const pbo = hit.pbo?.number ?? c.pboNumber;
+      if (pbo) add(pbo, 'PBO ' + pbo, 'صندوق توزيع · ' + c.name, hit.pbo ? { type: 'pbo', id: hit.pbo.id } : undefined);
+    }
+
+    for (const hit of results.faults) {
+      const f = hit.fault;
+      add(f.customerName, f.customerName, 'عميل لديه عطل');
+      if (f.faultType) add(f.faultType, f.faultType, 'نوع العطل');
+      const area = hit.area?.code;
+      if (area) add(area, area, 'حي');
+      const pbo = hit.pbo?.number ?? f.pboNumber;
+      if (pbo) add(pbo, 'PBO ' + pbo, 'صندوق توزيع', hit.pbo ? { type: 'pbo', id: hit.pbo.id } : undefined);
+    }
+    return items.slice(0, 8);
+  }, [query, results]);
 
   const stats = useMemo(() => {
     let created = 0;
@@ -94,7 +134,7 @@ export function SearchPage() {
             className="input !pr-10"
             placeholder="ابحث عن رقم، اسم، PBO، حي، عطل..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setSuggestionsOpen(true); }}
           />
         </div>
         <button
@@ -111,6 +151,30 @@ export function SearchPage() {
 
       {hasNonDefault && (
         <p className="text-[11px] text-gray-500 mb-3">{filterSummary(options)}</p>
+      )}
+
+      {query.trim() && suggestionsOpen && suggestions.length > 0 && (
+        <div className="card mb-3 overflow-hidden divide-y divide-navy-700/70">
+          {suggestions.map((item, index) => (
+            <button
+              key={item.value + '-' + index}
+              type="button"
+              onClick={() => {
+                setQuery(item.value);
+                setSuggestionsOpen(false);
+                if (item.action?.type === 'area') onOpenArea(item.action.id);
+                if (item.action?.type === 'pbo') onOpenPbo(item.action.id);
+              }}
+              className="w-full flex items-center justify-between gap-3 px-3 py-3 text-right hover:bg-navy-700/50 transition-colors"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-gray-100 truncate">{item.title}</span>
+                <span className="block text-[10px] text-gray-500 mt-0.5">{item.subtitle}</span>
+              </span>
+              <Search size={14} className="shrink-0 text-cyan-400" />
+            </button>
+          ))}
+        </div>
       )}
 
       {/* statistics header */}
@@ -148,7 +212,7 @@ export function SearchPage() {
               </h3>
               <div className="space-y-2.5">
                 {results.customers.map((hit) => (
-                  <div key={hit.customer.id} className="card p-4">
+                  <div key={hit.customer.id} className="card p-4 cursor-pointer active:bg-navy-700/60" role="button" tabIndex={0} onClick={(e) => { if ((e.target as HTMLElement).closest("button")) return; setSelectedCustomer(hit.customer); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setSelectedCustomer(hit.customer); }}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-gray-100 truncate">{hit.customer.name}</p>
@@ -203,7 +267,7 @@ export function SearchPage() {
                 {results.faults.map((hit) => {
                   const d = new Date(hit.fault.date);
                   return (
-                    <div key={hit.fault.id} className="card p-4">
+                    <div key={hit.fault.id} className="card p-4 cursor-pointer active:bg-navy-700/60" role="button" tabIndex={0} onClick={(e) => { if ((e.target as HTMLElement).closest("button")) return; setSelectedFault(hit.fault); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setSelectedFault(hit.fault); }}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-sm font-bold text-gray-100 truncate">{hit.fault.customerName}</p>
@@ -255,6 +319,47 @@ export function SearchPage() {
             </div>
           )}
         </div>
+      )}
+
+      {selectedCustomer && (
+        <FormShell
+          title="ملف العميل"
+          onClose={() => setSelectedCustomer(null)}
+          actions={<button type="button" onClick={() => setSelectedCustomer(null)} className="btn-primary flex-1">إغلاق</button>}
+        >
+          <div className="card p-4 space-y-3">
+            <h2 className="text-base font-bold text-gray-100">{selectedCustomer.name}</h2>
+            <div><p className="text-[11px] text-gray-500">الهاتف المحمول</p><p dir="ltr" className="text-sm text-emerald-400">{selectedCustomer.phone || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الهاتف الثابت</p><p dir="ltr" className="text-sm text-gray-200">{selectedCustomer.phone2 || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الحي</p><p className="text-sm text-gray-200">{selectedCustomer.neighborhood || 'غير محدد'}</p></div>
+            <div><p className="text-[11px] text-gray-500">العنوان</p><p className="text-sm text-gray-200">{selectedCustomer.address || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">رقم PBO</p><p className="text-sm text-cyan-300">{selectedCustomer.pboNumber || 'غير محدد'}</p></div>
+            <div><p className="text-[11px] text-gray-500">رقم الخط</p><p className="text-sm text-gray-200">{selectedCustomer.lineNumber || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">ملاحظات العميل</p><p className="text-sm text-gray-200 whitespace-pre-wrap">{selectedCustomer.notes || 'لا توجد ملاحظات'}</p></div>
+          </div>
+          <p className="text-center text-[11px] text-gray-500">وضع العرض فقط — لا يمكن تعديل البيانات من هنا</p>
+        </FormShell>
+      )}
+
+      {selectedFault && (
+        <FormShell
+          title="تفاصيل العطل"
+          onClose={() => setSelectedFault(null)}
+          actions={<button type="button" onClick={() => setSelectedFault(null)} className="btn-primary flex-1">إغلاق</button>}
+        >
+          <div className="card p-4 space-y-3">
+            <h2 className="text-base font-bold text-gray-100">{selectedFault.customerName}</h2>
+            <div><p className="text-[11px] text-gray-500">نوع العطل</p><p className="text-sm text-cyan-300">{selectedFault.faultType || 'غير محدد'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الوصف</p><p className="text-sm text-gray-200 whitespace-pre-wrap">{selectedFault.description || 'لا يوجد وصف'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الهاتف الثابت</p><p dir="ltr" className="text-sm text-emerald-400">{selectedFault.phone2 || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الهاتف المحمول</p><p dir="ltr" className="text-sm text-sky-300">{selectedFault.phone || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">العنوان</p><p className="text-sm text-gray-200">{selectedFault.address || 'غير مسجل'}</p></div>
+            <div><p className="text-[11px] text-gray-500">رقم PBO</p><p className="text-sm text-cyan-300">{selectedFault.pboNumber || 'غير محدد'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الحالة</p><p className="text-sm text-gray-200">{selectedFault.status === 'completed' ? 'مكتمل' : selectedFault.status === 'in_progress' ? 'قيد المعالجة' : 'معلق'}</p></div>
+            <div><p className="text-[11px] text-gray-500">الملاحظات الفنية</p><p className="text-sm text-gray-200 whitespace-pre-wrap">{selectedFault.notes || 'لا توجد ملاحظات'}</p></div>
+          </div>
+          <p className="text-center text-[11px] text-gray-500">وضع العرض فقط — لا يمكن تعديل بيانات العطل من هنا</p>
+        </FormShell>
       )}
 
       <SearchSettingsSheet
